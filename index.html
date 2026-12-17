@@ -2,110 +2,189 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#120e1f">
 <title>Alfabe Çemberi – İngilizce Kelime Oyunu</title>
 <style>
   :root {
-    --bg: #0f172a;
-    --panel: #1e293b;
-    --panel2: #273449;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --pending: #3b5bdb;
-    --current: #f8fafc;
+    --bg: #120e1f;
+    --panel: #1d1733;
+    --panel2: #2a2247;
+    --text: #ede9fe;
+    --muted: #a59cc4;
+    --purple: #8b5cf6;
+    --purple-d: #6d3fd8;
+    --pink: #ec4899;
     --ok: #22c55e;
     --pass: #eab308;
     --bad: #ef4444;
+    --grad: linear-gradient(135deg, var(--purple), var(--pink));
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
   body {
-    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    margin: 0; min-height: 100vh; min-height: 100dvh; color: var(--text);
+    background: radial-gradient(120% 60% at 50% -10%, #2b1a4f 0%, var(--bg) 60%) fixed, var(--bg);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     display: flex; justify-content: center;
   }
-  .app { width: 100%; max-width: 720px; padding: 20px 16px 40px; }
-  h1 { font-size: 1.6rem; margin: 8px 0 4px; text-align: center; }
+  .app { width: 100%; max-width: 720px; padding: 20px 16px calc(40px + env(safe-area-inset-bottom)); }
+  h1 { font-size: 1.7rem; margin: 8px 0 4px; text-align: center; }
+  h1 .ttl { background: linear-gradient(90deg, #c4b5fd, #f9a8d4); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .sub { text-align: center; color: var(--muted); margin: 0 0 20px; }
-  .card { background: var(--panel); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .card {
+    background: var(--panel); border-radius: 18px; padding: 20px; margin-bottom: 16px;
+    border: 1px solid rgba(139, 92, 246, .18);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+  }
   .hidden { display: none !important; }
+  section:not(.hidden) { animation: fadeUp .35s ease both; }
   .label { font-weight: 600; margin: 0 0 10px; }
   .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
   .opt {
     background: var(--panel2); border: 2px solid transparent; color: var(--text);
-    padding: 12px; border-radius: 12px; cursor: pointer; font-size: 1rem; text-align: left;
+    padding: 12px; min-height: 52px; border-radius: 12px; cursor: pointer; font-size: 1rem; text-align: left;
+    transition: border-color .2s, background .2s, transform .15s;
   }
+  .opt:active { transform: scale(.97); }
   .opt small { display: block; color: var(--muted); margin-top: 2px; }
-  .opt.sel { border-color: var(--pending); background: #22356b; }
+  .opt.sel { border-color: var(--purple); background: rgba(139, 92, 246, .2); }
   button.main {
-    width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700; border: 0; border-radius: 12px;
-    background: var(--pending); color: #fff; cursor: pointer;
+    width: 100%; padding: 15px; font-size: 1.1rem; font-weight: 700; border: 0; border-radius: 14px;
+    background: var(--grad); color: #fff; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(236, 72, 153, .25);
+    transition: transform .15s, filter .2s;
   }
-  button.main:hover { filter: brightness(1.1); }
-  .rules { color: var(--muted); font-size: .95rem; line-height: 1.5; }
+  button.main:hover { filter: brightness(1.08); }
+  button.main:active { transform: scale(.97); }
+  .rules { color: var(--muted); font-size: .95rem; line-height: 1.55; }
   .rules b.g { color: var(--ok); } .rules b.y { color: var(--pass); } .rules b.r { color: var(--bad); }
+  kbd { background: var(--panel2); padding: 1px 6px; border-radius: 5px; font-size: .85em; }
 
-  /* Wheel */
-  .wheel { position: relative; width: min(92vw, 440px); aspect-ratio: 1; margin: 0 auto 16px; }
+  /* Çember */
+  .wheel { position: relative; width: min(92vw, 440px); aspect-ratio: 1; margin: 0 auto 14px; }
   .ltr {
-    position: absolute; width: 9.4%; aspect-ratio: 1; border-radius: 50%;
+    position: absolute; width: 9.4%; aspect-ratio: 1; margin: -4.7% 0 0 -4.7%; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: clamp(.8rem, 3.2vw, 1.15rem); color: #fff;
-    background: var(--pending); transform: translate(-50%, -50%);
-    transition: background .25s, transform .25s, box-shadow .25s;
+    font-weight: 800; font-size: clamp(.75rem, 3.2vw, 1.1rem); color: #fff;
+    background: var(--purple-d);
+    transition: background .3s, transform .3s cubic-bezier(.34, 1.56, .64, 1);
   }
+  .wheel.intro .ltr { animation: popIn .45s cubic-bezier(.34, 1.56, .64, 1) backwards; animation-delay: calc(var(--i) * 30ms); }
   .ltr.ok { background: var(--ok); }
   .ltr.pass { background: var(--pass); color: #1a1a1a; }
   .ltr.bad { background: var(--bad); }
-  .ltr.cur { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 0 3px var(--current); z-index: 2; }
+  .ltr.cur { transform: scale(1.32); z-index: 2; animation: glow 1.6s ease-in-out infinite; }
+  .ltr.bump { animation: bump .45s ease; }
   .center {
-    position: absolute; inset: 22%; border-radius: 50%; background: var(--panel);
+    position: absolute; inset: 21%; border-radius: 50%;
+    background: radial-gradient(circle at 50% 35%, #2a2050, var(--panel) 70%);
+    border: 2px solid rgba(236, 72, 153, .22);
     display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   }
   .big { font-size: clamp(2.6rem, 13vw, 4.4rem); font-weight: 900; line-height: 1; }
   .rule { color: var(--muted); font-size: clamp(.75rem, 2.8vw, .95rem); margin-top: 6px; }
   .timer { font-variant-numeric: tabular-nums; font-weight: 700; margin-top: 8px; font-size: clamp(.9rem, 3.5vw, 1.1rem); }
-  .timer.low { color: var(--bad); }
+  .timer.low { color: var(--bad); animation: blink 1s ease-in-out infinite; }
 
   .stats { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-  .pill { padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: .95rem; }
-  .pill.g { background: rgba(34,197,94,.18); color: var(--ok); }
-  .pill.y { background: rgba(234,179,8,.18); color: var(--pass); }
-  .pill.r { background: rgba(239,68,68,.18); color: var(--bad); }
+  .pill { padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: .95rem; display: inline-block; }
+  .pill.g { background: rgba(34, 197, 94, .16); color: var(--ok); }
+  .pill.y { background: rgba(234, 179, 8, .16); color: var(--pass); }
+  .pill.r { background: rgba(239, 68, 68, .16); color: var(--bad); }
+  .pill.bump { animation: bump .4s ease; }
 
-  .def { font-size: 1.15rem; line-height: 1.5; margin: 6px 0 4px; min-height: 3em; }
-  .meta { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+  /* Oyun kartı */
+  .cardhead { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .chip {
+    width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--grad);
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.3rem; color: #fff;
+  }
+  .chiprule { color: var(--muted); font-weight: 600; }
+  .cardhead .meta { margin: 0 0 0 auto; text-align: right; }
+  .def { font-size: 1.15rem; line-height: 1.5; margin: 6px 0 14px; min-height: 3em; }
+  .meta { color: var(--muted); font-size: .88rem; }
   .row { display: flex; gap: 10px; }
   input[type=text] {
     flex: 1; min-width: 0; padding: 13px 14px; font-size: 1.1rem; border-radius: 12px;
     border: 2px solid var(--panel2); background: var(--bg); color: var(--text); outline: none;
+    transition: border-color .2s, box-shadow .2s;
   }
-  input[type=text]:focus { border-color: var(--pending); }
-  .btn { padding: 0 18px; border: 0; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+  input[type=text]:focus { border-color: var(--purple); box-shadow: 0 0 0 4px rgba(139, 92, 246, .18); }
+  .btn { padding: 0 18px; min-height: 50px; border: 0; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: transform .12s; }
+  .btn:active { transform: scale(.95); }
   .btn.ans { background: var(--ok); color: #06240f; }
   .btn.pas { background: var(--pass); color: #2a2000; }
-  .btn.end { background: transparent; color: var(--muted); border: 1px solid var(--panel2); padding: 10px 14px; margin-top: 12px; }
+  .btn.end { background: transparent; color: var(--muted); border: 1px solid var(--panel2); min-height: 40px; padding: 8px 14px; margin-top: 12px; }
   .feedback { min-height: 1.6em; margin-top: 10px; font-weight: 600; }
   .feedback.ok { color: var(--ok); } .feedback.bad { color: var(--bad); } .feedback.pass { color: var(--pass); }
+  .flash-ok { animation: flashOk .6s ease; }
+  .flash-bad { animation: flashBad .6s ease; }
+  .flash-pass { animation: flashPass .6s ease; }
 
-  /* Results */
-  .score { text-align: center; font-size: 3rem; font-weight: 900; margin: 4px 0; }
+  /* Sonuç */
+  .score {
+    text-align: center; font-size: 3.2rem; font-weight: 900; margin: 4px 0; font-variant-numeric: tabular-nums;
+    background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
   .grid { font-size: 1.3rem; text-align: center; letter-spacing: 2px; word-break: break-all; margin: 8px 0 14px; }
   .list { list-style: none; padding: 0; margin: 0; }
-  .list li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--panel2); align-items: baseline; }
+  .list li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--panel2); align-items: baseline; animation: fadeUp .35s ease both; }
   .list .dot { width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .85rem; align-self: center; }
   .list .w { font-weight: 700; }
   .list .d { color: var(--muted); font-size: .88rem; }
   .list .you { font-size: .85rem; color: var(--bad); }
   .btns { display: grid; gap: 10px; margin-top: 16px; }
-  .btn2 { padding: 12px; border-radius: 12px; border: 1px solid var(--panel2); background: var(--panel2); color: var(--text); font-weight: 600; cursor: pointer; font-size: 1rem; }
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #fff; color: #111; padding: 10px 16px; border-radius: 10px; font-weight: 600; opacity: 0; transition: opacity .25s; pointer-events: none; }
-  .toast.show { opacity: 1; }
-  .shared { background: #22356b; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: .95rem; }
+  .btn2 { padding: 13px; min-height: 50px; border-radius: 12px; border: 1px solid rgba(139, 92, 246, .3); background: var(--panel2); color: var(--text); font-weight: 600; cursor: pointer; font-size: 1rem; transition: transform .12s; }
+  .btn2:active { transform: scale(.97); }
+  .toast { position: fixed; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; transform: translate(-50%, 20px); background: var(--grad); color: #fff; padding: 10px 16px; border-radius: 12px; font-weight: 600; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .shared { background: rgba(236, 72, 153, .14); border: 1px solid rgba(236, 72, 153, .3); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: .95rem; }
+
+  /* Animasyonlar */
+  .swap { animation: swap .35s cubic-bezier(.34, 1.56, .64, 1); }
+  .fadeUp { animation: fadeUp .3s ease both; }
+  .shake { animation: shake .4s ease; }
+  @keyframes popIn { from { transform: scale(0) rotate(-120deg); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 3px var(--pink), 0 0 8px 2px rgba(236, 72, 153, .35); } 50% { box-shadow: 0 0 0 3px var(--pink), 0 0 18px 6px rgba(236, 72, 153, .55); } }
+  @keyframes bump { 0% { transform: scale(1.3); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
+  @keyframes swap { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes fadeUp { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+  @keyframes blink { 50% { opacity: .45; } }
+  @keyframes flashOk { 0% { box-shadow: 0 0 0 3px var(--ok), 0 0 24px rgba(34, 197, 94, .4); } 100% { box-shadow: 0 10px 30px rgba(0, 0, 0, .25); } }
+  @keyframes flashBad { 0% { box-shadow: 0 0 0 3px var(--bad), 0 0 24px rgba(239, 68, 68, .4); } 100% { box-shadow: 0 10px 30px rgba(0, 0, 0, .25); } }
+  @keyframes flashPass { 0% { box-shadow: 0 0 0 3px var(--pass), 0 0 24px rgba(234, 179, 8, .35); } 100% { box-shadow: 0 10px 30px rgba(0, 0, 0, .25); } }
+
+  /* Telefon */
+  @media (max-width: 600px) {
+    .app { padding: 10px 12px calc(24px + env(safe-area-inset-bottom)); }
+    h1 { font-size: 1.35rem; margin-top: 4px; }
+    .sub { margin-bottom: 12px; font-size: .92rem; }
+    .card { padding: 16px; border-radius: 16px; }
+    .options { grid-template-columns: 1fr 1fr; gap: 8px; }
+    #timeOpts { grid-template-columns: repeat(3, 1fr); }
+    #timeOpts .opt { text-align: center; }
+    body.playing .sub { display: none; }
+    body.playing h1 { font-size: 1.1rem; margin: 0 0 6px; }
+    .wheel { width: min(86vw, 360px); margin-bottom: 10px; }
+    .stats { margin-bottom: 10px; }
+    .def { font-size: 1.05rem; min-height: 2.6em; margin-bottom: 12px; }
+    .row { flex-wrap: wrap; }
+    .row input[type=text] { flex: 1 1 100%; }
+    .row .btn { flex: 1; min-height: 52px; font-size: 1.05rem; }
+    .btn.end { width: 100%; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
-  <h1>🔤 Alfabe Çemberi</h1>
+  <h1><span class="emo">🔤</span> <span class="ttl">Alfabe Çemberi</span></h1>
   <p class="sub">İngilizce tanımı oku, harfe uyan kelimeyi bul.</p>
 
   <!-- START -->
@@ -146,11 +225,15 @@
       <span class="pill y">⏭ <span id="sPass">0</span></span>
       <span class="pill r">✖ <span id="sBad">0</span></span>
     </div>
-    <div class="card">
+    <div class="card" id="playCard">
+      <div class="cardhead">
+        <span class="chip" id="chip">A</span>
+        <span class="chiprule" id="chipRule">ile başlar</span>
+        <span class="meta" id="meta"></span>
+      </div>
       <div class="def" id="def"></div>
-      <div class="meta" id="meta"></div>
       <form class="row" id="form" autocomplete="off">
-        <input type="text" id="answer" placeholder="Kelimeyi yaz…" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <input type="text" id="answer" placeholder="Kelimeyi yaz…" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
         <button type="submit" class="btn ans">Cevapla</button>
         <button type="button" class="btn pas" id="passBtn">Pas</button>
       </form>
@@ -479,6 +562,7 @@ function buildWheel() {
     el.className = "ltr";
     el.id = "l-" + L;
     el.textContent = L;
+    el.style.setProperty("--i", i);
     el.style.left = (50 + 44 * Math.cos(ang)) + "%";
     el.style.top = (50 + 44 * Math.sin(ang)) + "%";
     wheel.appendChild(el);
@@ -499,6 +583,11 @@ function startGame() {
   G = { seed, level: settings.level, time: settings.time, items, idx: 0, left: settings.time, timerId: null, over: false };
 
   buildWheel();
+  const wheel = $("wheel");
+  wheel.classList.add("intro");
+  setTimeout(() => wheel.classList.remove("intro"), 1300);
+  document.body.classList.add("playing");
+  ["sOk", "sPass", "sBad"].forEach(id => $(id).textContent = "0");
   $("start").classList.add("hidden");
   $("result").classList.add("hidden");
   $("game").classList.remove("hidden");
@@ -521,25 +610,54 @@ function updateTimer() {
   t.classList.toggle("low", G.left <= 30);
 }
 
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isPhone = () => innerWidth <= 600;
+
+// Bir CSS animasyonunu baştan oynatır
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+function buzz(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
+function flash(kind) {
+  const c = $("playCard");
+  c.classList.remove("flash-ok", "flash-bad", "flash-pass");
+  void c.offsetWidth;
+  c.classList.add("flash-" + kind);
+}
+
 function showCurrent() {
   const it = G.items[G.idx];
-  document.querySelectorAll(".ltr").forEach(e => e.classList.remove("cur"));
+  document.querySelectorAll(".ltr.cur").forEach(e => e.classList.remove("cur"));
   $("l-" + it.L).classList.add("cur");
+  const rule = CONTAINS.has(it.L) ? "harfini içerir" : "ile başlar";
   $("curLetter").textContent = it.L;
-  $("curRule").textContent = CONTAINS.has(it.L) ? "harfini içerir" : "ile başlar";
+  $("curRule").textContent = rule;
+  $("chip").textContent = it.L;
+  $("chipRule").textContent = rule;
   $("def").textContent = it.def;
   const lvlTag = G.level === 0 ? ` · ${["", "A1–A2", "B1–B2", "C1–C2"][it.lvl]}` : "";
-  $("meta").textContent = `${norm(it.word).length} harf${lvlTag}${it.status === "pass" ? " · daha önce pas geçtin" : ""}`;
+  $("meta").textContent = `${norm(it.word).length} harf${lvlTag}${it.status === "pass" ? " · tekrar" : ""}`;
+  replay($("curLetter"), "swap");
+  replay($("chip"), "swap");
+  replay($("def"), "fadeUp");
   $("answer").value = "";
-  $("answer").focus();
+  $("answer").focus({ preventScroll: true });
+  // Telefonda klavye açıkken tanım ve cevap kutusu görünür kalsın
+  if (isPhone()) $("playCard").scrollIntoView({ block: "end", behavior: REDUCED ? "auto" : "smooth" });
   updateStats();
 }
 
 function updateStats() {
   const c = s => G.items.filter(i => i.status === s).length;
-  $("sOk").textContent = c("ok");
-  $("sPass").textContent = c("pass");
-  $("sBad").textContent = c("bad");
+  [["sOk", "ok"], ["sPass", "pass"], ["sBad", "bad"]].forEach(([id, s]) => {
+    const v = String(c(s));
+    if ($(id).textContent !== v) {
+      $(id).textContent = v;
+      replay($(id).parentElement, "bump");
+    }
+  });
 }
 
 function setStatus(status) {
@@ -548,6 +666,8 @@ function setStatus(status) {
   const el = $("l-" + it.L);
   el.classList.remove("ok", "pass", "bad");
   el.classList.add(status);
+  replay(el, "bump");
+  el.addEventListener("animationend", () => el.classList.remove("bump"), { once: true });
 }
 
 function advance() {
@@ -574,11 +694,17 @@ function submitAnswer() {
     setStatus("ok");
     fb.className = "feedback ok";
     fb.textContent = `✔ Doğru: ${it.word}`;
+    flash("ok");
+    buzz(25);
   } else {
     setStatus("bad");
     fb.className = "feedback bad";
     fb.textContent = `✖ Yanlış. Doğrusu: ${it.word}`;
+    flash("bad");
+    replay($("form"), "shake");
+    buzz([70, 40, 70]);
   }
+  replay(fb, "fadeUp");
   advance();
 }
 
@@ -588,25 +714,42 @@ function passLetter() {
   const fb = $("feedback");
   fb.className = "feedback pass";
   fb.textContent = `⏭ ${G.items[G.idx].L} pas geçildi, sonra tekrar gelecek.`;
+  replay(fb, "fadeUp");
+  flash("pass");
   advance();
+}
+
+function countUp(el, target, total) {
+  if (REDUCED || target === 0) { el.textContent = `${target} / ${total}`; return; }
+  const t0 = performance.now(), dur = 800;
+  const step = now => {
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = `${Math.round(target * (1 - Math.pow(1 - p, 3)))} / ${total}`;
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 function endGame(reason) {
   if (G.over) return;
   G.over = true;
   clearInterval(G.timerId);
+  $("answer").blur();
+  document.body.classList.remove("playing");
   $("game").classList.add("hidden");
   $("result").classList.remove("hidden");
+  scrollTo({ top: 0 });
 
   const ok = G.items.filter(i => i.status === "ok").length;
   $("resLevel").textContent = `${reason} · ${LEVEL_NAMES[G.level]}`;
-  $("resScore").textContent = `${ok} / ${G.items.length}`;
+  countUp($("resScore"), ok, G.items.length);
   $("resGrid").textContent = emojiGrid();
 
   const colors = { ok: "var(--ok)", pass: "var(--pass)", bad: "var(--bad)", pending: "var(--pending)" };
   $("resList").innerHTML = "";
-  G.items.forEach(it => {
+  G.items.forEach((it, i) => {
     const li = document.createElement("li");
+    li.style.animationDelay = (300 + i * 35) + "ms";
     const dot = document.createElement("span");
     dot.className = "dot";
     dot.style.background = colors[it.status];
@@ -654,6 +797,8 @@ async function copy(text, msg) {
 $("startBtn").addEventListener("click", startGame);
 $("form").addEventListener("submit", e => { e.preventDefault(); submitAnswer(); });
 $("passBtn").addEventListener("click", passLetter);
+// Butona dokununca klavye kapanmasın: odak cevap kutusunda kalsın
+document.querySelectorAll("#form button").forEach(b => b.addEventListener("mousedown", e => e.preventDefault()));
 $("endBtn").addEventListener("click", () => endGame("🏁 Oyun bitirildi"));
 $("againBtn").addEventListener("click", () => {
   history.replaceState(null, "", location.pathname);
