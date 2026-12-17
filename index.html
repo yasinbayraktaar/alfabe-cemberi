@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alfabe Çemberi – İngilizce Kelime Oyunu</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel2: #273449;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --pending: #3b5bdb;
+    --current: #f8fafc;
+    --ok: #22c55e;
+    --pass: #eab308;
+    --bad: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex; justify-content: center;
+  }
+  .app { width: 100%; max-width: 720px; padding: 20px 16px 40px; }
+  h1 { font-size: 1.6rem; margin: 8px 0 4px; text-align: center; }
+  .sub { text-align: center; color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--panel); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  .hidden { display: none !important; }
+  .label { font-weight: 600; margin: 0 0 10px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .opt {
+    background: var(--panel2); border: 2px solid transparent; color: var(--text);
+    padding: 12px; border-radius: 12px; cursor: pointer; font-size: 1rem; text-align: left;
+  }
+  .opt small { display: block; color: var(--muted); margin-top: 2px; }
+  .opt.sel { border-color: var(--pending); background: #22356b; }
+  button.main {
+    width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700; border: 0; border-radius: 12px;
+    background: var(--pending); color: #fff; cursor: pointer;
+  }
+  button.main:hover { filter: brightness(1.1); }
+  .rules { color: var(--muted); font-size: .95rem; line-height: 1.5; }
+  .rules b.g { color: var(--ok); } .rules b.y { color: var(--pass); } .rules b.r { color: var(--bad); }
+
+  /* Wheel */
+  .wheel { position: relative; width: min(92vw, 440px); aspect-ratio: 1; margin: 0 auto 16px; }
+  .ltr {
+    position: absolute; width: 9.4%; aspect-ratio: 1; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: clamp(.8rem, 3.2vw, 1.15rem); color: #fff;
+    background: var(--pending); transform: translate(-50%, -50%);
+    transition: background .25s, transform .25s, box-shadow .25s;
+  }
+  .ltr.ok { background: var(--ok); }
+  .ltr.pass { background: var(--pass); color: #1a1a1a; }
+  .ltr.bad { background: var(--bad); }
+  .ltr.cur { transform: translate(-50%, -50%) scale(1.3); box-shadow: 0 0 0 3px var(--current); z-index: 2; }
+  .center {
+    position: absolute; inset: 22%; border-radius: 50%; background: var(--panel);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  .big { font-size: clamp(2.6rem, 13vw, 4.4rem); font-weight: 900; line-height: 1; }
+  .rule { color: var(--muted); font-size: clamp(.75rem, 2.8vw, .95rem); margin-top: 6px; }
+  .timer { font-variant-numeric: tabular-nums; font-weight: 700; margin-top: 8px; font-size: clamp(.9rem, 3.5vw, 1.1rem); }
+  .timer.low { color: var(--bad); }
+
+  .stats { display: flex; justify-content: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .pill { padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: .95rem; }
+  .pill.g { background: rgba(34,197,94,.18); color: var(--ok); }
+  .pill.y { background: rgba(234,179,8,.18); color: var(--pass); }
+  .pill.r { background: rgba(239,68,68,.18); color: var(--bad); }
+
+  .def { font-size: 1.15rem; line-height: 1.5; margin: 6px 0 4px; min-height: 3em; }
+  .meta { color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+  .row { display: flex; gap: 10px; }
+  input[type=text] {
+    flex: 1; min-width: 0; padding: 13px 14px; font-size: 1.1rem; border-radius: 12px;
+    border: 2px solid var(--panel2); background: var(--bg); color: var(--text); outline: none;
+  }
+  input[type=text]:focus { border-color: var(--pending); }
+  .btn { padding: 0 18px; border: 0; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+  .btn.ans { background: var(--ok); color: #06240f; }
+  .btn.pas { background: var(--pass); color: #2a2000; }
+  .btn.end { background: transparent; color: var(--muted); border: 1px solid var(--panel2); padding: 10px 14px; margin-top: 12px; }
+  .feedback { min-height: 1.6em; margin-top: 10px; font-weight: 600; }
+  .feedback.ok { color: var(--ok); } .feedback.bad { color: var(--bad); } .feedback.pass { color: var(--pass); }
+
+  /* Results */
+  .score { text-align: center; font-size: 3rem; font-weight: 900; margin: 4px 0; }
+  .grid { font-size: 1.3rem; text-align: center; letter-spacing: 2px; word-break: break-all; margin: 8px 0 14px; }
+  .list { list-style: none; padding: 0; margin: 0; }
+  .list li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--panel2); align-items: baseline; }
+  .list .dot { width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .85rem; align-self: center; }
+  .list .w { font-weight: 700; }
+  .list .d { color: var(--muted); font-size: .88rem; }
+  .list .you { font-size: .85rem; color: var(--bad); }
+  .btns { display: grid; gap: 10px; margin-top: 16px; }
+  .btn2 { padding: 12px; border-radius: 12px; border: 1px solid var(--panel2); background: var(--panel2); color: var(--text); font-weight: 600; cursor: pointer; font-size: 1rem; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #fff; color: #111; padding: 10px 16px; border-radius: 10px; font-weight: 600; opacity: 0; transition: opacity .25s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .shared { background: #22356b; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; font-size: .95rem; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🔤 Alfabe Çemberi</h1>
+  <p class="sub">İngilizce tanımı oku, harfe uyan kelimeyi bul.</p>
+
+  <!-- START -->
+  <section id="start" class="card">
+    <div id="sharedNote" class="shared hidden">🎯 Bir arkadaşın sana aynı kelimeleri gönderdi. Seviye ayarlı, hemen başlayabilirsin.</div>
+    <p class="label">Seviye</p>
+    <div class="options" id="levelOpts">
+      <button class="opt sel" data-v="1">Başlangıç<small>A1 – A2</small></button>
+      <button class="opt" data-v="2">Orta<small>B1 – B2</small></button>
+      <button class="opt" data-v="3">İleri<small>C1 – C2</small></button>
+      <button class="opt" data-v="0">Karışık<small>Her seviyeden</small></button>
+    </div>
+    <p class="label">Süre</p>
+    <div class="options" id="timeOpts">
+      <button class="opt" data-v="180">3 dakika</button>
+      <button class="opt sel" data-v="300">5 dakika</button>
+      <button class="opt" data-v="0">Süresiz</button>
+    </div>
+    <button class="main" id="startBtn">Başla</button>
+    <p class="rules" style="margin-top:16px">
+      Her harf için bir İngilizce tanım çıkar. Kelimeyi yaz ya da pas geç.<br>
+      <b class="g">Yeşil</b> = doğru · <b class="y">Sarı</b> = pas (tur sonunda tekrar gelir) · <b class="r">Kırmızı</b> = yanlış.<br>
+      İpucu: Boş bırakıp <kbd>Enter</kbd>'a basarsan da pas geçersin.
+    </p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="hidden">
+    <div class="wheel" id="wheel">
+      <div class="center">
+        <div class="big" id="curLetter">A</div>
+        <div class="rule" id="curRule">ile başlar</div>
+        <div class="timer" id="timer"></div>
+      </div>
+    </div>
+    <div class="stats">
+      <span class="pill g">✔ <span id="sOk">0</span></span>
+      <span class="pill y">⏭ <span id="sPass">0</span></span>
+      <span class="pill r">✖ <span id="sBad">0</span></span>
+    </div>
+    <div class="card">
+      <div class="def" id="def"></div>
+      <div class="meta" id="meta"></div>
+      <form class="row" id="form" autocomplete="off">
+        <input type="text" id="answer" placeholder="Kelimeyi yaz…" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button type="submit" class="btn ans">Cevapla</button>
+        <button type="button" class="btn pas" id="passBtn">Pas</button>
+      </form>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn end" id="endBtn">Oyunu bitir</button>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="card hidden">
+    <div style="text-align:center;color:var(--muted)" id="resLevel"></div>
+    <div class="score" id="resScore"></div>
+    <div class="grid" id="resGrid"></div>
+    <ul class="list" id="resList"></ul>
+    <div class="btns">
+      <button class="btn2" id="copyRes">📋 Sonucu kopyala</button>
+      <button class="btn2" id="copyLink">🔗 Aynı kelimelerle arkadaşına gönder</button>
+      <button class="main" id="againBtn">Yeni oyun</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Kelime havuzu: HARF | SEVİYE (1=A1-A2, 2=B1-B2, 3=C1-C2) | kelime(/alternatif) | İngilizce tanım
+// X harfi için kural "X harfini içerir" (X ile başlayan kelime çok az).
+// ---------------------------------------------------------------------------
+const RAW = `
+A|1|apple|A round fruit with red, green or yellow skin.
+A|1|animal|A living creature that is not a plant or a human.
+A|1|afraid|Feeling fear; scared.
+A|1|answer|What you say or write back when someone asks you a question.
+A|2|ancient|Belonging to a very distant past.
+A|2|avoid|To stay away from someone or something.
+A|2|achieve|To succeed in doing something through effort.
+A|3|ambiguous|Having more than one possible meaning; unclear.
+A|3|abundant|Existing in large quantities; more than enough.
+A|3|alleviate|To make pain or a problem less severe.
+B|1|bread|A food made from flour, water and yeast, baked in an oven.
+B|1|bird|An animal with feathers and wings that can usually fly.
+B|1|birthday|The day each year when you celebrate the day you were born.
+B|2|borrow|To take something from someone and promise to give it back.
+B|2|budget|A plan of how much money you can spend.
+B|2|brave|Ready to face danger or pain without showing fear.
+B|3|benevolent|Kind and wanting to help others.
+B|3|blatant|Very obvious and done openly, usually in a bad way.
+B|3|bewilder|To confuse someone completely.
+C|1|chair|A piece of furniture for one person to sit on.
+C|1|cheap|Not costing much money.
+C|1|city|A large and important town.
+C|2|century|A period of one hundred years.
+C|2|complain|To say that you are unhappy or not satisfied with something.
+C|2|curious|Wanting to know or learn about something.
+C|3|candid|Honest and direct, even when the truth is uncomfortable.
+C|3|conspicuous|Very easy to see or notice.
+C|3|coherent|Logical and clear, with parts that fit together well.
+D|1|doctor|A person whose job is to treat sick people.
+D|1|dance|To move your body to music.
+D|1|dirty|Not clean.
+D|2|deny|To say that something is not true.
+D|2|disappointed|Unhappy because something was not as good as you hoped.
+D|2|deadline|A time or date by which something must be finished.
+D|3|diligent|Working hard and carefully.
+D|3|dubious|Not certain; probably not honest or true.
+D|3|deteriorate|To become worse over time.
+E|1|egg|An oval object laid by a bird, often eaten as food.
+E|1|easy|Not difficult.
+E|1|elephant|A very large grey animal with a long nose called a trunk.
+E|2|environment|The natural world of land, air and water around us.
+E|2|essential|Completely necessary; extremely important.
+E|2|encourage|To give someone confidence or support to do something.
+E|3|eloquent|Able to express ideas clearly and beautifully when speaking or writing.
+E|3|ephemeral|Lasting for a very short time.
+E|3|exacerbate|To make a bad situation even worse.
+F|1|family|A group of people related to each other, such as parents and their children.
+F|1|friend|A person you know well and like.
+F|1|fast|Moving or happening quickly.
+F|2|forgive|To stop being angry with someone who did something wrong.
+F|2|frequent|Happening often.
+F|2|fragile|Easily broken or damaged.
+F|3|frugal|Careful not to spend much money; economical.
+F|3|feasible|Possible and able to be done.
+F|3|futile|Having no result or effect; pointless.
+G|1|garden|An area next to a house where flowers or vegetables grow.
+G|1|green|The colour of grass.
+G|1|gift|Something you give to someone, often on a special day; a present.
+G|2|generous|Happy to give money, time or help to others.
+G|2|goal|Something you hope to achieve; an aim.
+G|2|guilty|Feeling bad because you did something wrong.
+G|3|gregarious|Liking to be with other people; sociable.
+G|3|gullible|Easily tricked because you believe everything people tell you.
+G|3|grievance|A complaint about something you think is unfair.
+H|1|house|A building where people live.
+H|1|happy|Feeling or showing pleasure.
+H|1|hungry|Wanting or needing food.
+H|2|honest|Always telling the truth.
+H|2|harvest|The time of year when crops are collected.
+H|2|hesitate|To pause before doing or saying something because you are unsure.
+H|3|hypocrisy|Pretending to have beliefs or morals that you do not really have.
+H|3|hinder|To make it difficult for something to happen or progress.
+H|3|haughty|Behaving as if you are better than other people.
+I|1|ice|Frozen water.
+I|1|island|A piece of land completely surrounded by water.
+I|1|ill|Sick; not healthy.
+I|2|improve|To make or become better.
+I|2|invite|To ask someone to come to an event.
+I|2|ignore|To pay no attention to someone or something.
+I|3|inevitable|Certain to happen; impossible to avoid.
+I|3|impartial|Not supporting any side; fair.
+I|3|innate|Existing from birth; natural rather than learned.
+J|1|juice|The liquid that comes from fruit.
+J|1|jump|To push yourself off the ground into the air using your legs.
+J|1|job|The work you do regularly to earn money.
+J|2|journey|A trip from one place to another, especially a long one.
+J|2|jealous|Unhappy because someone has something you want.
+J|2|judge|A person who decides cases in a court of law.
+J|3|jeopardy|Danger of loss, harm or failure.
+J|3|judicious|Showing good judgement; wise.
+J|3|jubilant|Extremely happy because of a success.
+K|1|key|A small metal object used to open a lock.
+K|1|kitchen|The room where food is cooked.
+K|1|king|A male ruler of a country.
+K|2|knowledge|Information and understanding gained through learning or experience.
+K|2|kidnap|To take someone away illegally by force.
+K|2|keen|Very interested or eager.
+K|3|kindle|To start a fire, or to make a feeling start.
+K|3|kinship|A feeling of closeness, or a family relationship.
+K|3|knack|A special skill or ability to do something easily.
+L|1|lemon|A sour yellow fruit.
+L|1|letter|A written message sent by post.
+L|1|library|A place where you can borrow books.
+L|2|loyal|Always supporting a person or idea; faithful.
+L|2|luggage|The bags and suitcases you take on a trip.
+L|2|lend|To give something to someone for a short time.
+L|3|lethargic|Lacking energy; slow and tired.
+L|3|lucid|Clear and easy to understand.
+L|3|lenient|Not strict in punishing or controlling people.
+M|1|milk|A white liquid produced by cows, which people drink.
+M|1|mountain|A very high hill.
+M|1|morning|The early part of the day, before noon.
+M|2|mistake|Something that is incorrect or wrong.
+M|2|mention|To speak or write about something briefly.
+M|2|medicine|A substance you take to treat an illness.
+M|3|meticulous|Giving great attention to every small detail.
+M|3|mundane|Ordinary and boring.
+M|3|mitigate|To make something bad less harmful or serious.
+N|1|name|The word that someone or something is called.
+N|1|night|The time when it is dark, between evening and morning.
+N|1|nose|The part of the face used for smelling.
+N|2|neighbour/neighbor|A person who lives next to you.
+N|2|negotiate|To discuss something in order to reach an agreement.
+N|2|nervous|Worried and anxious about something.
+N|3|notorious|Famous for something bad.
+N|3|nostalgia|A happy but sad feeling when you think about the past.
+N|3|negligent|Not giving enough care or attention to something.
+O|1|orange|A round juicy fruit, or the colour between red and yellow.
+O|1|old|Having lived or existed for a long time.
+O|1|open|Not closed.
+O|2|opinion|What you think or believe about something.
+O|2|ordinary|Normal; not special.
+O|2|obey|To do what someone tells you to do.
+O|3|obsolete|No longer used because something newer exists.
+O|3|ominous|Suggesting that something bad is going to happen.
+O|3|obstinate|Refusing to change your opinion; stubborn.
+P|1|pencil|A wooden tool for writing or drawing.
+P|1|park|A public garden in a town where people walk and play.
+P|1|pizza|An Italian flat bread covered with tomato and cheese.
+P|2|polite|Behaving with good manners and respect.
+P|2|patient|Able to wait calmly without getting angry.
+P|2|pollution|Damage to air, water or land caused by harmful substances.
+P|3|pragmatic|Dealing with problems in a practical, realistic way.
+P|3|profound|Very deep or intense; showing great understanding.
+P|3|procrastinate|To keep delaying something that must be done.
+Q|1|queen|A female ruler of a country, or the wife of a king.
+Q|1|question|A sentence that asks for information.
+Q|1|quiet|Making very little noise.
+Q|2|quarrel|An angry argument between people.
+Q|2|quantity|An amount or number of something.
+Q|2|qualify|To reach the standard needed for a job or competition.
+Q|3|quaint|Attractive in an unusual, old-fashioned way.
+Q|3|quintessential|Being the most perfect or typical example of something.
+Q|3|quell|To stop or calm something, such as a riot or a fear.
+R|1|rain|Water that falls from clouds.
+R|1|river|A large natural stream of water that flows to the sea.
+R|1|red|The colour of blood.
+R|2|reliable|Able to be trusted or depended on.
+R|2|recipe|A set of instructions for cooking a dish.
+R|2|rent|Money paid regularly to live in or use a place.
+R|3|resilient|Able to recover quickly from difficulties.
+R|3|reluctant|Not willing to do something.
+R|3|redundant|No longer needed or useful; unnecessary.
+S|1|sun|The star that gives the Earth light and heat.
+S|1|school|A place where children go to learn.
+S|1|sister|A girl or woman who has the same parents as you.
+S|2|suggest|To put forward an idea for others to consider.
+S|2|stranger|A person you do not know.
+S|2|succeed|To achieve what you wanted to do.
+S|3|scrutinize/scrutinise|To examine something very carefully.
+S|3|superfluous|More than is needed; unnecessary.
+S|3|serene|Calm and peaceful.
+T|1|tree|A tall plant with a wooden trunk and branches.
+T|1|teacher|A person whose job is to teach.
+T|1|tired|Needing rest or sleep.
+T|2|tradition|A custom or belief passed down from one generation to the next.
+T|2|temperature|How hot or cold something is.
+T|2|tough|Difficult, or strong and not easily broken.
+T|3|tenacious|Determined and not giving up easily.
+T|3|tedious|Long, slow and boring.
+T|3|transient|Lasting only for a short time; temporary.
+U|1|umbrella|An object you hold over your head to protect you from rain.
+U|1|uncle|The brother of your mother or father.
+U|1|ugly|Unpleasant to look at.
+U|2|unemployed|Without a job.
+U|2|urgent|Needing attention immediately.
+U|2|useful|Helpful for doing something.
+U|3|ubiquitous|Seeming to be everywhere at the same time.
+U|3|unanimous|Agreed by everyone.
+U|3|undermine|To weaken something gradually, often secretly.
+V|1|village|A very small town in the countryside.
+V|1|vegetable|A plant eaten as food, such as a carrot or a potato.
+V|1|visit|To go to see a person or a place.
+V|2|valuable|Worth a lot of money, or very useful.
+V|2|volunteer|A person who does work without being paid.
+V|2|victory|Success in a war, game or competition.
+V|3|vulnerable|Easily hurt, harmed or attacked.
+V|3|verbose|Using more words than are needed.
+V|3|vindicate|To prove that someone was right or not guilty.
+W|1|water|The clear liquid that falls as rain and that we drink.
+W|1|window|An opening in a wall, with glass, that lets in light.
+W|1|winter|The coldest season of the year.
+W|2|wealthy|Having a lot of money; rich.
+W|2|wisdom|The ability to make good decisions based on knowledge and experience.
+W|2|worried|Anxious about a problem or something that may happen.
+W|3|whimsical|Playful and unusual, often in an amusing way.
+W|3|wary|Careful because of possible danger or problems.
+W|3|wane|To become gradually weaker or smaller.
+X|1|box|A container with flat sides, often made of cardboard.
+X|1|six|The number after five.
+X|1|taxi|A car with a driver that you pay to take you somewhere.
+X|2|x-ray/xray|A type of radiation used to take pictures of the inside of the body.
+X|2|exhibition|A public show of art or other interesting objects.
+X|2|anxiety|A feeling of worry or nervousness.
+X|3|xenophobia|Fear or hatred of people from other countries.
+X|3|exquisite|Extremely beautiful and delicate.
+X|3|extravagant|Spending or costing too much money.
+Y|1|yellow|The colour of lemons and the sun.
+Y|1|young|Having lived only a short time; not old.
+Y|1|yesterday|The day before today.
+Y|2|youth|The period of life when you are young.
+Y|2|yawn|To open your mouth wide because you are tired or bored.
+Y|2|yell|To shout something very loudly.
+Y|3|yearn|To want something very much, especially something hard to get.
+Y|3|yield|To produce a result or crop; or to give way to pressure.
+Y|3|yardstick|A standard used to judge or compare things.
+Z|1|zoo|A place where wild animals are kept for people to see.
+Z|1|zero|The number 0.
+Z|1|zebra|An African animal like a horse, with black and white stripes.
+Z|2|zone|An area with a particular use or feature.
+Z|2|zip/zipper|A fastener with two rows of teeth for closing clothes or bags.
+Z|2|zoom|To move very fast, or to make an image bigger with a camera.
+Z|3|zealous|Showing great energy and enthusiasm for a cause or belief.
+Z|3|zenith|The highest point of success or power.
+Z|3|zest|Great enthusiasm and energy.
+`;
+
+const POOL = {};
+RAW.trim().split("\n").forEach(line => {
+  const [L, lvl, words, def] = line.split("|");
+  const answers = words.split("/");
+  (POOL[L] ||= []).push({ L, lvl: +lvl, word: answers[0], answers, def });
+});
+const LETTERS = Object.keys(POOL).sort();
+const LEVEL_NAMES = { 0: "Karışık", 1: "Başlangıç (A1–A2)", 2: "Orta (B1–B2)", 3: "İleri (C1–C2)" };
+const CONTAINS = new Set(["X"]); // bu harflerde kelime harfi içerir
+
+// Tohumlu rastgele sayı (arkadaşa aynı kelimeleri göndermek için)
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const norm = s => s.toLowerCase().replace(/[^a-z]/g, "");
+
+// ---------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const settings = { level: 1, time: 300 };
+let G = null; // oyun durumu
+
+function setupOptions(containerId, key) {
+  $(containerId).querySelectorAll(".opt").forEach(btn => {
+    btn.addEventListener("click", () => {
+      $(containerId).querySelectorAll(".opt").forEach(b => b.classList.remove("sel"));
+      btn.classList.add("sel");
+      settings[key] = +btn.dataset.v;
+    });
+  });
+}
+function selectOption(containerId, value) {
+  $(containerId).querySelectorAll(".opt").forEach(b => b.classList.toggle("sel", +b.dataset.v === value));
+}
+setupOptions("levelOpts", "level");
+setupOptions("timeOpts", "time");
+
+// Linkte ?level=..&seed=.. varsa arkadaştan gelmiştir
+const params = new URLSearchParams(location.search);
+let sharedSeed = null;
+if (params.has("seed")) {
+  sharedSeed = (+params.get("seed")) >>> 0;
+  const lv = +params.get("level");
+  if ([0, 1, 2, 3].includes(lv)) { settings.level = lv; selectOption("levelOpts", lv); }
+  const tm = +params.get("time");
+  if ([0, 180, 300].includes(tm)) { settings.time = tm; selectOption("timeOpts", tm); }
+  $("sharedNote").classList.remove("hidden");
+}
+
+function buildWheel() {
+  const wheel = $("wheel");
+  wheel.querySelectorAll(".ltr").forEach(e => e.remove());
+  LETTERS.forEach((L, i) => {
+    const ang = (i / LETTERS.length) * Math.PI * 2 - Math.PI / 2;
+    const el = document.createElement("div");
+    el.className = "ltr";
+    el.id = "l-" + L;
+    el.textContent = L;
+    el.style.left = (50 + 44 * Math.cos(ang)) + "%";
+    el.style.top = (50 + 44 * Math.sin(ang)) + "%";
+    wheel.appendChild(el);
+  });
+}
+
+function startGame() {
+  const seed = sharedSeed ?? (Math.random() * 2 ** 32) >>> 0;
+  sharedSeed = null;
+  $("sharedNote").classList.add("hidden");
+  const rnd = mulberry32(seed);
+  const items = LETTERS.map(L => {
+    let list = POOL[L];
+    if (settings.level) list = list.filter(e => e.lvl === settings.level);
+    const entry = list[Math.floor(rnd() * list.length)];
+    return { ...entry, status: "pending", given: "" };
+  });
+  G = { seed, level: settings.level, time: settings.time, items, idx: 0, left: settings.time, timerId: null, over: false };
+
+  buildWheel();
+  $("start").classList.add("hidden");
+  $("result").classList.add("hidden");
+  $("game").classList.remove("hidden");
+  $("feedback").textContent = "";
+  updateTimer();
+  if (G.time) G.timerId = setInterval(tick, 1000);
+  showCurrent();
+}
+
+function tick() {
+  G.left--;
+  updateTimer();
+  if (G.left <= 0) endGame("⏰ Süre doldu!");
+}
+function updateTimer() {
+  const t = $("timer");
+  if (!G.time) { t.textContent = "∞"; t.classList.remove("low"); return; }
+  const m = Math.floor(G.left / 60), s = G.left % 60;
+  t.textContent = `${m}:${String(s).padStart(2, "0")}`;
+  t.classList.toggle("low", G.left <= 30);
+}
+
+function showCurrent() {
+  const it = G.items[G.idx];
+  document.querySelectorAll(".ltr").forEach(e => e.classList.remove("cur"));
+  $("l-" + it.L).classList.add("cur");
+  $("curLetter").textContent = it.L;
+  $("curRule").textContent = CONTAINS.has(it.L) ? "harfini içerir" : "ile başlar";
+  $("def").textContent = it.def;
+  const lvlTag = G.level === 0 ? ` · ${["", "A1–A2", "B1–B2", "C1–C2"][it.lvl]}` : "";
+  $("meta").textContent = `${norm(it.word).length} harf${lvlTag}${it.status === "pass" ? " · daha önce pas geçtin" : ""}`;
+  $("answer").value = "";
+  $("answer").focus();
+  updateStats();
+}
+
+function updateStats() {
+  const c = s => G.items.filter(i => i.status === s).length;
+  $("sOk").textContent = c("ok");
+  $("sPass").textContent = c("pass");
+  $("sBad").textContent = c("bad");
+}
+
+function setStatus(status) {
+  const it = G.items[G.idx];
+  it.status = status;
+  const el = $("l-" + it.L);
+  el.classList.remove("ok", "pass", "bad");
+  el.classList.add(status);
+}
+
+function advance() {
+  const n = G.items.length;
+  for (let k = 1; k <= n; k++) {
+    const j = (G.idx + k) % n;
+    if (G.items[j].status === "pending" || G.items[j].status === "pass") {
+      G.idx = j;
+      showCurrent();
+      return;
+    }
+  }
+  endGame("🎉 Tüm harfler bitti!");
+}
+
+function submitAnswer() {
+  if (G.over) return;
+  const it = G.items[G.idx];
+  const val = $("answer").value.trim();
+  if (!val) return passLetter();
+  it.given = val;
+  const fb = $("feedback");
+  if (it.answers.some(a => norm(a) === norm(val))) {
+    setStatus("ok");
+    fb.className = "feedback ok";
+    fb.textContent = `✔ Doğru: ${it.word}`;
+  } else {
+    setStatus("bad");
+    fb.className = "feedback bad";
+    fb.textContent = `✖ Yanlış. Doğrusu: ${it.word}`;
+  }
+  advance();
+}
+
+function passLetter() {
+  if (G.over) return;
+  setStatus("pass");
+  const fb = $("feedback");
+  fb.className = "feedback pass";
+  fb.textContent = `⏭ ${G.items[G.idx].L} pas geçildi, sonra tekrar gelecek.`;
+  advance();
+}
+
+function endGame(reason) {
+  if (G.over) return;
+  G.over = true;
+  clearInterval(G.timerId);
+  $("game").classList.add("hidden");
+  $("result").classList.remove("hidden");
+
+  const ok = G.items.filter(i => i.status === "ok").length;
+  $("resLevel").textContent = `${reason} · ${LEVEL_NAMES[G.level]}`;
+  $("resScore").textContent = `${ok} / ${G.items.length}`;
+  $("resGrid").textContent = emojiGrid();
+
+  const colors = { ok: "var(--ok)", pass: "var(--pass)", bad: "var(--bad)", pending: "var(--pending)" };
+  $("resList").innerHTML = "";
+  G.items.forEach(it => {
+    const li = document.createElement("li");
+    const dot = document.createElement("span");
+    dot.className = "dot";
+    dot.style.background = colors[it.status];
+    dot.style.color = it.status === "pass" ? "#1a1a1a" : "#fff";
+    dot.textContent = it.L;
+    const body = document.createElement("div");
+    const w = document.createElement("div");
+    w.className = "w"; w.textContent = it.word;
+    const d = document.createElement("div");
+    d.className = "d"; d.textContent = it.def;
+    body.append(w, d);
+    if (it.status === "bad") {
+      const y = document.createElement("div");
+      y.className = "you"; y.textContent = `Senin cevabın: ${it.given}`;
+      body.append(y);
+    }
+    li.append(dot, body);
+    $("resList").appendChild(li);
+  });
+}
+
+function emojiGrid() {
+  const e = { ok: "🟩", pass: "🟨", bad: "🟥", pending: "⬜" };
+  return G.items.map(i => e[i.status]).join("");
+}
+
+function shareLink() {
+  const u = new URL(location.href);
+  u.search = `?level=${G.level}&time=${G.time}&seed=${G.seed}`;
+  return u.toString();
+}
+
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+  }
+  const t = $("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+$("startBtn").addEventListener("click", startGame);
+$("form").addEventListener("submit", e => { e.preventDefault(); submitAnswer(); });
+$("passBtn").addEventListener("click", passLetter);
+$("endBtn").addEventListener("click", () => endGame("🏁 Oyun bitirildi"));
+$("againBtn").addEventListener("click", () => {
+  history.replaceState(null, "", location.pathname);
+  $("result").classList.add("hidden");
+  $("start").classList.remove("hidden");
+});
+$("copyRes").addEventListener("click", () => {
+  const ok = G.items.filter(i => i.status === "ok").length;
+  copy(`🔤 Alfabe Çemberi · ${LEVEL_NAMES[G.level]}\n${ok}/${G.items.length}\n${emojiGrid()}\nSen de dene: ${shareLink()}`, "Sonuç kopyalandı!");
+});
+$("copyLink").addEventListener("click", () => copy(shareLink(), "Link kopyalandı, arkadaşına gönder!"));
+</script>
+</body>
+</html>
